@@ -1,5 +1,7 @@
 # LanMate 桌面端发布配置：打 tag 后由 GitHub Actions 调用 goreleaser 自动发布。
 # 产物：amd64 / arm64 的完全静态二进制（CGO_ENABLED=0）、tar.gz、deb、rpm、校验和。
+# 注意：goreleaser 必须在本目录（go.mod 所在处）运行——仓库根执行会找不到 module；
+# 归档只含二进制，README 由 Release 页面展示（goreleaser v2 不允许 workdir 外的文件进归档）。
 version: 2
 
 before:
@@ -8,7 +10,7 @@ before:
 
 builds:
   - id: lanmate
-    main: ./desktop/cmd/lanmate
+    main: ./cmd/lanmate
     binary: lanmate
     env:
       - CGO_ENABLED=0
@@ -29,8 +31,6 @@ archives:
   - id: tarball
     formats: [tar.gz]
     name_template: "lanmate_{{ .Os }}_{{ .Arch }}"
-    files:
-      - README.md
 
 checksum:
   name_template: "checksums.txt"
@@ -49,9 +49,6 @@ nfpms:
     formats:
       - deb
       - rpm
-    contents:
-      - src: README.md
-        dst: /usr/share/doc/lanmate/README.md
 
 changelog:
   use: github

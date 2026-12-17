@@ -29,6 +29,7 @@ jobs:
           distribution: goreleaser
           version: latest
           args: release --clean
+          workdir: desktop
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
