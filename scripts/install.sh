@@ -37,12 +37,13 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 # 命令优先级：curl / wget；失败时提示代理
 if command -v curl > /dev/null 2>&1; then
-    curl -fsSL -o "$tmp/lanmate.tar.gz" "$url" || {
+    # --retry: 本机到 GitHub 的链路偶发中断，自动重连续传
+    curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors -C - -o "$tmp/lanmate.tar.gz" "$url" || {
         echo "下载失败。如果网络受限，可尝试：https_proxy=http://127.0.0.1:10810 curl -fsSL ..." >&2
         exit 1
     }
 elif command -v wget > /dev/null 2>&1; then
-    wget -qO "$tmp/lanmate.tar.gz" "$url" || {
+    wget -q --tries=5 -O "$tmp/lanmate.tar.gz" "$url" || {
         echo "下载失败。如果网络受限，可尝试：https_proxy=http://127.0.0.1:10810 wget ..." >&2
         exit 1
     }
