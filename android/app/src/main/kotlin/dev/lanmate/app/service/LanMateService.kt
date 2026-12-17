@@ -33,6 +33,7 @@ class LanMateService : Service() {
     private var multicastLock: WifiManager.MulticastLock? = null
     private var trustStore: TrustStore? = null
     private var pairing: PairingManager? = null
+    private var ftp: dev.lanmate.app.core.FtpShareManager? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -53,9 +54,61 @@ class LanMateService : Service() {
                 pairing?.cancel()
                 return START_STICKY
             }
+            ACTION_FTP_START -> {
+                startFtpShare()
+                return START_STICKY
+            }
+            ACTION_FTP_STOP -> {
+                stopFtpShare()
+                return START_STICKY
+            }
             else -> startLanMate()
         }
         return START_STICKY
+    }
+
+    /** FTP 共享开关：把 /sdcard 以 ftp://<IP>:2122 暴露给局域网，访问码随机生成。 */
+    private fun startFtpShare() {
+        val root = File("/sdcard")
+        if (!root.isDirectory || !root.canRead()) {
+            ServiceState.log("FTP 需要先授予「所有文件访问」权限")
+            return
+        }
+        if (ftp?.isRunning == true) {
+            return
+        }
+        val manager = dev.lanmate.app.core.FtpShareManager(rootDir = root)
+        val code = try {
+            manager.start()
+        } catch (e: Exception) {
+            Log.w(TAG, "FTP 共享启动失败", e)
+            ServiceState.log("FTP 共享启动失败：${e.message}")
+            return
+        }
+        ftp = manager
+        val ip = localLanAddress() ?: "127.0.0.1"
+        ServiceState.ftp.value = ServiceState.FtpShare(
+            address = "ftp://$ip:${dev.lanmate.app.core.FtpShareManager.DEFAULT_PORT}",
+            accessCode = code,
+            rootPath = root.path,
+        )
+        ServiceState.log("FTP 共享已开启：ftp://$ip（访问码已刷新）")
+    }
+
+    private fun stopFtpShare() {
+        ftp?.stop()
+        ftp = null
+        ServiceState.ftp.value = null
+        ServiceState.log("FTP 共享已关闭")
+    }
+
+    /** 本机的局域网 IPv4（Wi-Fi / 热点），给界面显示连接地址用。 */
+    private fun localLanAddress(): String? {
+        return java.net.NetworkInterface.getNetworkInterfaces().asSequence()
+            .filter { it.isUp && !it.isLoopback }
+            .flatMap { it.inetAddresses.asSequence() }
+            .firstOrNull { it is java.net.Inet4Address && !it.isLoopbackAddress }
+            ?.hostAddress
     }
 
     private fun deviceName(): String =
@@ -160,6 +213,7 @@ class LanMateService : Service() {
     }
 
     private fun stopLanMate() {
+        stopFtpShare()
         nsd?.stop()
         nsd = null
         multicastLock?.takeIf { it.isHeld }?.release()
@@ -247,6 +301,8 @@ class LanMateService : Service() {
         const val ACTION_START = "dev.lanmate.app.START"
         const val ACTION_STOP = "dev.lanmate.app.STOP"
         const val ACTION_CANCEL_PAIRING = "dev.lanmate.app.CANCEL_PAIRING"
+        const val ACTION_FTP_START = "dev.lanmate.app.FTP_START"
+        const val ACTION_FTP_STOP = "dev.lanmate.app.FTP_STOP"
 
         fun startIntent(context: android.content.Context): Intent =
             Intent(context, LanMateService::class.java).setAction(ACTION_START)

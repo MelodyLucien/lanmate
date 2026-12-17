@@ -28,6 +28,15 @@ object ServiceState {
     /** 配对锁定截止时间（epoch ms），0 表示未锁定。 */
     val lockUntil = MutableStateFlow(0L)
 
+    /** FTP 共享状态（null 表示未开启）。 */
+    val ftp = MutableStateFlow<FtpShare?>(null)
+
+    data class FtpShare(
+        val address: String,
+        val accessCode: String,
+        val rootPath: String,
+    )
+
     /** 服务启动后由 LanMateService 安装。 */
     @Volatile
     var hub: PhoneClipboardHub? = null
@@ -45,6 +54,7 @@ object ServiceState {
         port.value = -1
         pairing.value = null
         lockUntil.value = 0L
+        ftp.value = null
         hub = null
         trustStore = null
     }

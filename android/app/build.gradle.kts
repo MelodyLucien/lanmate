@@ -103,6 +103,8 @@ dependencies {
     implementation("org.apache.sshd:sshd-core:2.20.1")
     implementation("org.apache.sshd:sshd-sftp:2.20.1")
     implementation("org.apache.sshd:sshd-mina:2.20.1")
+    // FTP 共享（电脑资源管理器直接访问 ftp://手机IP:2122）
+    implementation("org.apache.ftpserver:ftpserver-core:1.2.0")
     implementation("org.slf4j:slf4j-api:2.0.16")
 
     implementation("androidx.core:core-ktx:1.13.1")
@@ -118,6 +120,8 @@ dependencies {
     // JVM 单测里用真实的 org.json 实现替代 android.jar 中的桩
     testImplementation("org.json:json:20240303")
     testImplementation("org.slf4j:slf4j-simple:2.0.16")
+    // FTP 集成测试的客户端
+    testImplementation("commons-net:commons-net:3.11.0")
 }
 
 // 把 pty JNI 库也编译一份到本机（glibc），供 JVM 单测在不接设备时验证 shell 通道
@@ -145,6 +149,8 @@ tasks.withType<Test>().configureEach {
     systemProperty("lanmate.hostPtyDir", hostPtyDir.get().asFile.absolutePath)
     // JniPty 在桌面 JVM 上需要用反射给 FileDescriptor 设 fd
     jvmArgs("--add-opens", "java.base/java.io=ALL-UNNAMED")
+    // FTPServer 的登录限制排查需要 debug 级日志
+    systemProperty("org.slf4j.simpleLogger.defaultLogLevel", "trace")
 }
 
 // 在桌面 JVM 上跑一个「伪手机」（完整 SSH 服务端），供 Go 桌面端做端到端联调：

@@ -200,6 +200,7 @@ class MainActivity : ComponentActivity() {
                 } else {
                     StatusCard(port, deviceId, fingerprint)
                     PairingCard(pairing, lockUntil, now)
+                    FtpCard()
                     if (devices.isNotEmpty()) {
                         DevicesCard(devices)
                     }
@@ -325,6 +326,62 @@ class MainActivity : ComponentActivity() {
                 },
                 dismissButton = { TextButton(onClick = { revoke = null }) { Text("算了") } },
             )
+        }
+    }
+
+    @Composable
+    private fun FtpCard() {
+        val ftp by ServiceState.ftp.collectAsState()
+        val allFiles = hasAllFilesAccess()
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("FTP 共享", style = MaterialTheme.typography.titleMedium)
+                val share = ftp
+                if (share == null) {
+                    Text(
+                        if (allFiles) "在电脑的资源管理器地址栏输入 ftp 地址，图形化管理手机文件与互传。"
+                        else "需要先授予「所有文件访问」权限。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                startService(Intent(this@MainActivity, LanMateService::class.java).setAction(LanMateService.ACTION_FTP_START))
+                            },
+                            enabled = allFiles,
+                        ) { Text("开启 FTP 共享") }
+                    }
+                } else {
+                    Text(
+                        "在电脑资源管理器地址栏输入：",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        share.address,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text("用户名 lanmate　访问码：", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        share.accessCode,
+                        fontSize = 30.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        letterSpacing = 4.sp,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        "访问码每次开启都会更换。关闭后立即失效。\n注意：FTP 是明文协议，敏感文件请用 lanmate cp。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                    OutlinedButton(onClick = {
+                        startService(Intent(this@MainActivity, LanMateService::class.java).setAction(LanMateService.ACTION_FTP_STOP))
+                    }) { Text("关闭共享") }
+                }
+            }
         }
     }
 
