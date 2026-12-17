@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LanMate</string>
+    <string name="accessibility_label">LanMate 剪贴板</string>
+    <string name="accessibility_summary">同步手机与电脑的剪贴板</string>
+    <string name="accessibility_desc">启用后，LanMate 可以在后台读取剪贴板并同步给已配对的电脑（Android 10+ 官方绕行方案，不会读取屏幕内容）。</string>
+</resources>

@@ -1,0 +1,15 @@
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+/app/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+*.apk.idsig
+# 签名配置含密码，不入库；发布时在此文件或环境变量中提供
+/keystore.properties
+*.jks
+*.keystore

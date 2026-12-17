@@ -1,0 +1,65 @@
+# 打 tag（v*）时全自动发布：goreleaser 出桌面端产物，Gradle 出 APK，都附到同一个 Release。
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  desktop:
+    name: 桌面端（linux amd64/arm64）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+          cache-dependency-path: desktop/go.sum
+      - name: 测试
+        run: go test -race ./...
+        working-directory: desktop
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: latest
+          args: release --clean
+          workdir: desktop
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          # runner 自带较新 SDK；补齐本仓库需要的版本
+          packages: "platforms;android-34 build-tools;34.0.0 ndk;27.3.13750724 cmake;3.22.1"
+      - name: 桌面 JVM 单元测试
+        run: android/gradlew -p android :app:testDebugUnitTest --console=plain
+      - name: 构建 Release APK
+        run: android/gradlew -p android :app:assembleRelease --console=plain
+        # 没有提供签名 secrets 时自动退回 debug 签名（见 app/build.gradle.kts）
+        env:
+          LANMATE_KEYSTORE_BASE64: ${{ secrets.LANMATE_KEYSTORE_BASE64 }}
+          LANMATE_KEYSTORE_PASSWORD: ${{ secrets.LANMATE_KEYSTORE_PASSWORD }}
+          LANMATE_KEY_ALIAS: ${{ secrets.LANMATE_KEY_ALIAS }}
+          LANMATE_KEY_PASSWORD: ${{ secrets.LANMATE_KEY_PASSWORD }}
+      - name: 上传 APK 到 Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          apk=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          gh release upload "$TAG" "$apk" --clobber

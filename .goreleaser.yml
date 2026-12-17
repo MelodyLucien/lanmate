@@ -1,0 +1,64 @@
+# LanMate 桌面端发布配置：打 tag 后由 GitHub Actions 调用 goreleaser 自动发布。
+# 产物：amd64 / arm64 的完全静态二进制（CGO_ENABLED=0）、tar.gz、deb、rpm、校验和。
+version: 2
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: lanmate
+    main: ./cmd/lanmate
+    binary: lanmate
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w
+      - -X main.version={{.Version}}
+    # 完全静态：glibc/musl 都不用碰
+    tags:
+      - osusergo
+      - netgo
+
+archives:
+  - id: tarball
+    formats: [tar.gz]
+    name_template: "lanmate_{{ .Os }}_{{ .Arch }}"
+    files:
+      - ../README.md
+
+checksum:
+  name_template: "checksums.txt"
+
+nfpms:
+  - id: packages
+    package_name: lanmate
+    file_name_template: "lanmate_{{ .Arch }}{{ if .Arm }}v{{ .Arm }}{{ end }}"
+    builds:
+      - lanmate
+    vendor: LanMate
+    homepage: https://github.com/MelodyLucien/lanmate
+    maintainer: LanMate Developers
+    description: 手机-电脑局域网互联工具（终端 / 文件 / 剪贴板）
+    license: MIT
+    formats:
+      - deb
+      - rpm
+    contents:
+      - src: README.md
+        dst: /usr/share/doc/lanmate/README.md
+
+changelog:
+  use: github
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+
+# APK 由 release.yml 的独立 job 构建并上传到同一个 release。
