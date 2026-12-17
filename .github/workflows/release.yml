@@ -29,7 +29,6 @@ jobs:
           distribution: goreleaser
           version: latest
           args: release --clean
-          workdir: desktop
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -62,4 +61,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           apk=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          # goreleaser 与本 job 并行，Release 可能还没建：先兜底创建
+          gh release view "$TAG" > /dev/null 2>&1 || \
+            gh release create "$TAG" --verify-tag --title "LanMate $TAG" --generate-notes
           gh release upload "$TAG" "$apk" --clobber

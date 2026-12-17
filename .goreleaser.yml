@@ -8,7 +8,7 @@ before:
 
 builds:
   - id: lanmate
-    main: ./cmd/lanmate
+    main: ./desktop/cmd/lanmate
     binary: lanmate
     env:
       - CGO_ENABLED=0
@@ -30,7 +30,7 @@ archives:
     formats: [tar.gz]
     name_template: "lanmate_{{ .Os }}_{{ .Arch }}"
     files:
-      - ../README.md
+      - README.md
 
 checksum:
   name_template: "checksums.txt"
