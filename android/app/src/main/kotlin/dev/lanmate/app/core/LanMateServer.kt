@@ -125,6 +125,9 @@ class LanMateServer(
         // 监听所有网卡：手机同时有 Wi-Fi、热点、USB 网络共享时都能连上
         sshd.port = requestedPort
         sshd.keyPairProvider = KeyPairProvider.wrap(hostKey)
+        // 默认的 NIO2（AsynchronousChannelGroup）在 Android 上会随机秒级断连，
+        // 换成 MINA 的 selector 实现（Android SSH 服务端长期验证过的方案）
+        sshd.ioServiceFactoryFactory = org.apache.sshd.mina.MinaServiceFactoryFactory()
 
         sshd.passwordAuthenticator = null
         sshd.publickeyAuthenticator = authenticator

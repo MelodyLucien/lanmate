@@ -102,6 +102,7 @@ dependencies {
     // SSH 服务端：core（会话/认证）+ sftp 子系统
     implementation("org.apache.sshd:sshd-core:2.20.1")
     implementation("org.apache.sshd:sshd-sftp:2.20.1")
+    implementation("org.apache.sshd:sshd-mina:2.20.1")
     implementation("org.slf4j:slf4j-api:2.0.16")
 
     implementation("androidx.core:core-ktx:1.13.1")
