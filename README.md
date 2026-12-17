@@ -64,6 +64,7 @@ ftp://手机IP:2122
 ```
 
 用户名 `lanmate`，密码就是手机上显示的访问码。之后像本地文件夹一样浏览、拖拽上传下载。
+删除文件夹时会整棵递归删除（FTP 本身只能删空目录，LanMate 服务端做了兼容），请确认后再删。
 - Linux（Nautilus）：地址栏直接输入 `ftp://192.168.1.x:2122`；或 `curl -T 文件 --ftp-skip-pasv-ip ftp://lanmate:访问码@IP:2122/路径/`
 - Windows：资源管理器地址栏输入 ftp 地址
 - FTP 是明文协议，适合局域网便利场景；**敏感文件请用 `lanmate cp`（SSH 加密）**

@@ -56,6 +56,8 @@ class FtpShareManager(
         val serverFactory = org.apache.ftpserver.FtpServerFactory().apply {
             addListener("default", listenerFactory.createListener())
             this.userManager = userManager
+            // 非空目录的删除：拦截 RMD 递归删除（Nautilus 对 FTP 不会递归）
+            ftplets = mapOf("recursiveDelete" to RecursiveDeleteFtplet())
             // FTPServer 默认 maxLogins=0（禁止一切登录），必须显式放开
             connectionConfig = org.apache.ftpserver.ConnectionConfigFactory().apply {
                 maxLogins = 50

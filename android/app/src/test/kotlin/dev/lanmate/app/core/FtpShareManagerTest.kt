@@ -96,6 +96,61 @@ class FtpShareManagerTest {
     }
 
     @Test
+    fun `非空目录整棵递归删除`() {
+        val root = tmp.newFolder("sdcard")
+        val tree = File(root, "tree").apply { mkdirs() }
+        File(tree, "sub").apply { mkdirs() }
+        File(tree, "sub/deep.txt").writeText("deep")
+        File(tree, "file.txt").writeText("f")
+        // 软链接：只应断链，不跟随删除目标内容
+        val target = File(root, "outside.txt").apply { writeText("do not follow") }
+        runCatching {
+            java.nio.file.Files.createSymbolicLink(File(tree, "link.txt").toPath(), target.toPath())
+        }
+
+        val manager = FtpShareManager(rootDir = root, port = 22125)
+        manager.start()
+        try {
+            val client = connect(22125, manager.accessCode!!)
+            try {
+                // RMD 一个非空目录：Nautilus 删除文件夹走的就是这条
+                assertTrue("RMD 非空目录应成功", client.removeDirectory("tree"))
+                assertFalse("整棵树应被删除", tree.exists())
+                assertFalse("子目录应被删除", File(root, "tree/sub").exists())
+                assertTrue("软链接目标不应被跟随删除", target.exists())
+            } finally {
+                client.logout()
+                client.disconnect()
+            }
+        } finally {
+            manager.stop()
+        }
+    }
+
+    @Test
+    fun `目录穿越被拒绝`() {
+        val root = tmp.newFolder("sdcard")
+        val outside = tmp.newFolder("outside")
+        File(outside, "secret.txt").writeText("should survive")
+
+        val manager = FtpShareManager(rootDir = root, port = 22126)
+        manager.start()
+        try {
+            val client = connect(22126, manager.accessCode!!)
+            try {
+                // RMD /../outside 试图越界：应被拒
+                assertFalse("目录穿越不应成功", client.removeDirectory("/../outside"))
+                assertTrue("chroot 外的文件不应受影响", File(outside, "secret.txt").exists())
+            } finally {
+                client.logout()
+                client.disconnect()
+            }
+        } finally {
+            manager.stop()
+        }
+    }
+
+    @Test
     fun `每次开启访问码都刷新`() {
         val manager = FtpShareManager(rootDir = tmp.newFolder("sdcard"), port = 22123)
         val first = manager.start()
