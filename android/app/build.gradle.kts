@@ -42,7 +42,11 @@ android {
     // 发布签名：优先级 android/keystore.properties > 环境变量（CI secrets）> debug 签名。
     // 正式发布在 CI 里提供 LANMATE_KEYSTORE_BASE64 等环境变量。
     val keystoreProperties = file("keystore.properties")
-    val envKeystore = System.getenv("LANMATE_KEYSTORE_BASE64")
+    // secrets 未配置时 GitHub 传的是空串而非 null，必须按空白过滤
+    val envKeystore = System.getenv("LANMATE_KEYSTORE_BASE64")?.takeIf { it.isNotBlank() }
+    val envPassword = System.getenv("LANMATE_KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
+    val envAlias = System.getenv("LANMATE_KEY_ALIAS")?.takeIf { it.isNotBlank() }
+    val envKeyPassword = System.getenv("LANMATE_KEY_PASSWORD")?.takeIf { it.isNotBlank() }
     signingConfigs {
         if (keystoreProperties.exists()) {
             val props = Properties().apply { keystoreProperties.inputStream().use { load(it) } }
@@ -52,15 +56,15 @@ android {
                 keyAlias = props.getProperty("keyAlias")
                 keyPassword = props.getProperty("keyPassword")
             }
-        } else if (envKeystore != null) {
+        } else if (envKeystore != null && envPassword != null && envAlias != null && envKeyPassword != null) {
             val ksDir = layout.buildDirectory.dir("release-keystore").get().asFile.apply { mkdirs() }
             val ksFile = File(ksDir, "lanmate-release.jks")
             ksFile.writeBytes(Base64.getDecoder().decode(envKeystore))
             create("release") {
                 storeFile = ksFile
-                storePassword = System.getenv("LANMATE_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("LANMATE_KEY_ALIAS")
-                keyPassword = System.getenv("LANMATE_KEY_PASSWORD")
+                storePassword = envPassword
+                keyAlias = envAlias
+                keyPassword = envKeyPassword
             }
         }
     }
